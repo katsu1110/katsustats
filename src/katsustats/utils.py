@@ -35,12 +35,13 @@ def to_returns(
     if price_col not in df.columns:
         raise ValueError(f"price_col={price_col!r} not in columns {df.columns}")
     date = base_col if base_col in df.columns else COL_DATE
+    # Sort before differencing: pct-change against the previous *row* is only
+    # the previous *date* once the frame is in date order.
+    df = df.sort(date)
     px = df.get_column(price_col).cast(pl.Float64)
     prev = px.shift(1)
     rets = (px / prev - 1).fill_null(0.0).fill_nan(0.0)
-    return pl.DataFrame({COL_DATE: df.get_column(date), COL_RETURNS: rets}).sort(
-        COL_DATE
-    )
+    return pl.DataFrame({COL_DATE: df.get_column(date), COL_RETURNS: rets})
 
 
 def to_prices(
