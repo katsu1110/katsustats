@@ -36,5 +36,8 @@ monthly = utils.aggregate_returns(returns, period="month")
 matrix = utils.monthly_returns(returns)                   # years x months pivot
 ```
 
+`to_returns` also accepts pandas prices with dates in a `DatetimeIndex` (e.g.
+yfinance output); a `pd.Series` is used as the price column whatever its name.
+
 `utils.download_returns("AAPL")` fetches daily returns via yfinance
 (requires `pip install yfinance`).

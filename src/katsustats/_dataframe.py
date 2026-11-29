@@ -40,6 +40,17 @@ def _normalize_pandas_input(obj: Any, name: str = "df") -> Any:
             f"got {type(obj).__name__}"
         )
 
+    return _promote_datetime_index(obj)
+
+
+def _promote_datetime_index(obj: Any) -> Any:
+    """Move a pandas DataFrame's datetime-like index into a ``date`` column.
+
+    Returned unchanged if it already has a ``date`` column or its index is not
+    datetime-like.
+    """
+    import pandas as pd  # safe: only called with pandas objects
+
     if COL_DATE not in obj.columns and pd.api.types.is_datetime64_any_dtype(obj.index):
         obj = obj.reset_index()
         # rename whatever the index column is called to "date"

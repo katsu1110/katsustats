@@ -18,13 +18,27 @@ from ._dataframe import DataFrameLike, ensure_polars
 def to_returns(
     prices: DataFrameLike, price_col: str = "close", base_col: str = "date"
 ) -> pl.DataFrame:
-    """Convert a price frame to ``[date, returns]`` via simple pct change."""
-    from ._dataframe import _is_pandas_object
+    """Convert a price frame to ``[date, returns]`` via simple pct change.
+
+    pandas inputs may carry dates in a ``DatetimeIndex``; a ``pd.Series`` is
+    treated as the price column regardless of its name.
+    """
+    from ._dataframe import _is_pandas_object, _promote_datetime_index
 
     if _is_pandas_object(prices):
         import pandas as pd
 
-        pdf = prices.copy() if isinstance(prices, pd.DataFrame) else prices.to_frame()
+        if isinstance(prices, pd.Series):
+            pdf = prices.to_frame(name=price_col)
+        elif isinstance(prices, pd.DataFrame):
+            pdf = prices
+        else:
+            raise TypeError(
+                "prices must be a Polars/pandas DataFrame or pandas Series, "
+                f"got {type(prices).__name__}"
+            )
+        if base_col not in pdf.columns:
+            pdf = _promote_datetime_index(pdf)
         df = pl.from_pandas(pdf)
     elif isinstance(prices, pl.DataFrame):
         df = prices
