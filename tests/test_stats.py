@@ -1375,6 +1375,13 @@ class TestEmptyInputHardening:
     def test_kurtosis_empty_returns_nan(self, empty_df):
         assert math.isnan(stats.kurtosis(empty_df))
 
+    def test_max_drawdown_empty_returns_nan(self, empty_df):
+        assert math.isnan(stats.max_drawdown(empty_df))
+
+    def test_calmar_and_recovery_factor_empty_return_nan(self, empty_df):
+        assert math.isnan(stats.calmar(empty_df))
+        assert math.isnan(stats.recovery_factor(empty_df))
+
     def test_total_return_empty_returns_nan(self, empty_df):
         assert math.isnan(stats.total_return(empty_df))
 

@@ -123,12 +123,12 @@ def _float_or_nan(value: object) -> float:
 
 
 def max_drawdown(df: DataFrameLike) -> float:
-    """Maximum drawdown (returned as a negative value)."""
+    """Maximum drawdown (returned as a negative value; NaN for empty input)."""
     r = _to_returns(df)
     cumval = _cumulative_value(r)
     running_max = cumval.cum_max().clip(lower_bound=1.0)
     dd = (cumval - running_max) / running_max
-    return float(dd.min())
+    return _float_or_nan(dd.min())
 
 
 def calmar(df: DataFrameLike, periods: int = 252) -> float:

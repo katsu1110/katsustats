@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Fixed
+- `stats.max_drawdown` returns NaN for empty input instead of raising `TypeError`, matching the other metrics; `calmar` and `recovery_factor` follow.
 - `stats.probabilistic_sharpe` applies the Bailey–López de Prado variance estimator to the per-period Sharpe ratio. The annualized Sharpe was previously substituted into that estimator, which pushed the reported probability toward 1 for ordinary sample sizes. `benchmark_sharpe` is still annualized, in the same units as `sharpe()`.
 
 ### Breaking changes
