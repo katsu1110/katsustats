@@ -158,6 +158,10 @@ def _validate_and_sort(
 ) -> tuple[pl.DataFrame, pl.DataFrame | None]:
     """Normalise, validate, and sort inputs; return (returns, benchmark) as Polars frames."""
     returns = ensure_polars(returns, name=COL_RETURNS)
+    if returns.height == 0:
+        raise ValueError(
+            "`returns` is empty; a report requires at least one row of returns."
+        )
     if benchmark is not None:
         benchmark = ensure_polars(benchmark, name="benchmark")
     returns = returns.sort(COL_DATE)

@@ -19,6 +19,17 @@ def close_all_figures():
 
 
 # ---------------------------------------------------------------------------
+# Empty input
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("fn", ["full", "basic", "metrics", "html", "json", "markdown"])
+def test_report_entry_points_reject_empty_input(empty_df, fn):
+    with pytest.raises(ValueError, match="`returns` is empty"):
+        getattr(reports, fn)(empty_df)
+
+
+# ---------------------------------------------------------------------------
 # reports.full
 # ---------------------------------------------------------------------------
 

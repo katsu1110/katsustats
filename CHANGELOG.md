@@ -7,6 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Fixed
+- `stats.max_drawdown` returns NaN for empty input instead of raising `TypeError`; `calmar` and `recovery_factor` follow.
+- `stats.sortino`, `profit_factor`, `win_rate`, `avg_win` and `avg_loss` return NaN for empty input instead of `inf` or `0.0`, so every summary metric now reports an empty series as NaN.
+- The report functions (`full`, `basic`, `metrics`, `html`, `json`, `markdown`) raise `ValueError` for empty `returns` instead of producing a report of NaN values (or, for `html`, an unrelated matplotlib error). `katsustats report` and `katsustats snapshot` exit with a clear message when the input file has no data rows.
 - `stats.probabilistic_sharpe` applies the Bailey–López de Prado variance estimator to the per-period Sharpe ratio. The annualized Sharpe was previously substituted into that estimator, which pushed the reported probability toward 1 for ordinary sample sizes. `benchmark_sharpe` is still annualized, in the same units as `sharpe()`.
 
 ### Breaking changes
