@@ -39,6 +39,9 @@ def _load(path: str, date_col: str, returns_col: str) -> pl.DataFrame:
             f"Use --date-col / --returns-col to specify the correct names."
         )
 
+    if df.height == 0:
+        sys.exit(f"{p}: file has no data rows.")
+
     rename: dict[str, str] = {}
     if date_col != COL_DATE:
         rename[date_col] = COL_DATE

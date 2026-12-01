@@ -145,7 +145,7 @@ class TestWinRate:
         assert stats.win_rate(all_negative_df) == 0.0
 
     def test_empty_df(self, empty_df):
-        assert stats.win_rate(empty_df) == 0.0
+        assert math.isnan(stats.win_rate(empty_df))
 
 
 class TestProfitFactor:
@@ -1381,6 +1381,12 @@ class TestEmptyInputHardening:
     def test_calmar_and_recovery_factor_empty_return_nan(self, empty_df):
         assert math.isnan(stats.calmar(empty_df))
         assert math.isnan(stats.recovery_factor(empty_df))
+
+    @pytest.mark.parametrize(
+        "name", ["sortino", "profit_factor", "win_rate", "avg_win", "avg_loss"]
+    )
+    def test_summary_metrics_empty_return_nan(self, empty_df, name):
+        assert math.isnan(getattr(stats, name)(empty_df))
 
     def test_total_return_empty_returns_nan(self, empty_df):
         assert math.isnan(stats.total_return(empty_df))

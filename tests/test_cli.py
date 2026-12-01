@@ -321,6 +321,21 @@ class TestReportCommand:
             main()
         assert "Failed to parse file" in str(exc_info.value)
 
+    def test_header_only_csv_exits_with_clear_message(
+        self, tmp_path: Path, monkeypatch
+    ):
+        empty = tmp_path / "empty.csv"
+        empty.write_text("date,returns\n", encoding="utf-8")
+        out = tmp_path / "out.json"
+        monkeypatch.setattr(
+            "sys.argv",
+            ["katsustats", "report", str(empty), "--format", "json", "-o", str(out)],
+        )
+        with pytest.raises(SystemExit) as exc_info:
+            main()
+        assert "no data rows" in str(exc_info.value)
+        assert not out.exists()
+
     def test_missing_column_exits_with_clear_message(
         self, csv_file: Path, tmp_path: Path, monkeypatch
     ):
