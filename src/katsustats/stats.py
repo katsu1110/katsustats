@@ -1800,12 +1800,20 @@ def monte_carlo_summary(
 
 
 def expected_return(df: DataFrameLike) -> float:
-    """Geometric holding-period return: prod(1+r)^(1/n) - 1 (quantstats parity)."""
+    """Geometric holding-period return: prod(1+r)^(1/n) - 1 (quantstats parity).
+
+    Negative ending wealth (a return below -100%) has no real geometric mean
+    and returns NaN, matching ``cagr``.
+    """
     r = _to_returns(df)
     n = r.len()
     if n == 0:
         return float("nan")
-    return float((r + 1).product() ** (1 / n) - 1)
+    total = float((r + 1).product())
+    # A negative base raised to a fractional power is complex in Python.
+    if total < 0.0:
+        return float("nan")
+    return float(total ** (1 / n) - 1)
 
 
 def geometric_mean(df: DataFrameLike) -> float:
@@ -1869,12 +1877,12 @@ def cpc_index(df: DataFrameLike) -> float:
     return float(profit_factor(df) * win_rate(df) * payoff_ratio(df))
 
 
-def rar(df: DataFrameLike) -> float:
+def rar(df: DataFrameLike, periods: int = 252) -> float:
     """Risk-adjusted return: CAGR / exposure (quantstats parity)."""
     denom = exposure(df)
     if denom == 0:
         return float("nan")
-    return float(cagr(df) / denom)
+    return float(cagr(df, periods) / denom)
 
 
 def risk_return_ratio(df: DataFrameLike) -> float:

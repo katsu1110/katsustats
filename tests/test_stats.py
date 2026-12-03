@@ -1644,3 +1644,36 @@ class TestDownCapture:
 
     def test_self_returns_one(self, sample_df):
         assert abs(stats.down_capture(sample_df, sample_df) - 1.0) < 1e-10
+
+
+def _frame(values: list[float]) -> pl.DataFrame:
+    return pl.DataFrame(
+        {
+            "date": pl.date_range(
+                pl.date(2023, 1, 2), pl.date(2023, 1, 1 + len(values)), eager=True
+            ),
+            "returns": values,
+        }
+    )
+
+
+class TestExpectedReturn:
+    def test_known_value(self):
+        # sqrt(1.21) - 1 = 0.1
+        result = stats.expected_return(_frame([0.1, 0.1]))
+        assert result == pytest.approx(0.1)
+
+    def test_negative_wealth_returns_nan(self):
+        # (1 - 1.5) * (1 + 0.1) < 0: a negative base has no real geometric mean
+        assert math.isnan(stats.expected_return(_frame([-1.5, 0.1])))
+
+    def test_total_loss_is_minus_one(self):
+        assert stats.expected_return(_frame([0.1, -1.0])) == -1.0
+
+
+class TestRar:
+    def test_uses_periods(self):
+        df = _frame([0.01, 0.0, -0.005, 0.02])
+        expected = stats.cagr(df, 365) / stats.exposure(df)
+        assert stats.rar(df, periods=365) == pytest.approx(expected)
+        assert stats.rar(df, periods=365) != pytest.approx(stats.rar(df))

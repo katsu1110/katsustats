@@ -1664,7 +1664,7 @@ def metrics(
             "expected_return": float(stats.expected_return(returns)),
             "adjusted_sortino": float(stats.adjusted_sortino(returns, rf, periods)),
             "risk_return_ratio": float(stats.risk_return_ratio(returns)),
-            "rar": float(stats.rar(returns)),
+            "rar": float(stats.rar(returns, periods)),
             "cpc_index": float(stats.cpc_index(returns)),
             "outlier_win_ratio": float(stats.outlier_win_ratio(returns)),
             "outlier_loss_ratio": float(stats.outlier_loss_ratio(returns)),
