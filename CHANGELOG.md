@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Fixed
+- `utils.to_returns` accepts pandas prices with dates in a `DatetimeIndex` (named or unnamed, tz-aware included), as returned by yfinance; a `pd.Series` is used as the price column whatever its name. These inputs previously raised `ColumnNotFoundError` or `ValueError`.
 - `utils.aggregate_returns(period="week")` buckets by ISO year-week (`%G-%V`). The previous `%Y-%W` key split a week spanning New Year into two buckets (e.g. `2021-52` and `2022-00`).
 - `stats.max_drawdown` returns NaN for empty input instead of raising `TypeError`; `calmar` and `recovery_factor` follow.
 - `stats.sortino`, `profit_factor`, `win_rate`, `avg_win` and `avg_loss` return NaN for empty input instead of `inf` or `0.0`, so every summary metric now reports an empty series as NaN.
