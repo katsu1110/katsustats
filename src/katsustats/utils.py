@@ -101,7 +101,9 @@ def aggregate_returns(df: DataFrameLike, period: str = "month") -> pl.DataFrame:
     elif "year" in p or p in ("ye", "eoy", "yoy"):
         key = pl.col(COL_DATE).dt.year().cast(pl.String)
     elif "week" in p or p == "w":
-        key = pl.col(COL_DATE).dt.strftime("%Y-%W")
+        # ISO year/week (Mon-Sun): a week spanning New Year stays in one bucket
+        # instead of splitting into "<year>-52/53" and "<year+1>-00".
+        key = pl.col(COL_DATE).dt.strftime("%G-%V")
     else:
         raise ValueError(f"Unknown period {period!r}: use month/quarter/year/week")
     return (
