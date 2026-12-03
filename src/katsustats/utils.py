@@ -23,7 +23,11 @@ def to_returns(
     pandas inputs may carry dates in a ``DatetimeIndex``; a ``pd.Series`` is
     treated as the price column regardless of its name.
     """
-    from ._dataframe import _is_pandas_object, _promote_datetime_index
+    from ._dataframe import (
+        _is_pandas_object,
+        _pandas_to_polars,
+        _promote_datetime_index,
+    )
 
     if _is_pandas_object(prices):
         import pandas as pd
@@ -39,7 +43,7 @@ def to_returns(
             )
         if base_col not in pdf.columns:
             pdf = _promote_datetime_index(pdf)
-        df = pl.from_pandas(pdf)
+        df = _pandas_to_polars(pdf)
     elif isinstance(prices, pl.DataFrame):
         df = prices
     else:

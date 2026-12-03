@@ -69,6 +69,15 @@ def test_to_returns_pandas_unsorted_datetime_index() -> None:
     assert result["returns"].to_list() == pytest.approx([0.0, 0.1, 0.1])
 
 
+def test_to_returns_pandas_tz_aware_datetime_index() -> None:
+    """A tz-aware index (yfinance ``Ticker.history`` shape) converts cleanly."""
+    idx = pd.date_range("2024-01-01", periods=3, tz="America/New_York", name="Date")
+    prices = pd.DataFrame({"Close": _CLOSES}, index=idx)
+    result = to_returns(prices, price_col="Close")
+    assert result.height == 3
+    assert result["returns"].to_list() == pytest.approx([0.0, 0.1, 0.1])
+
+
 def test_to_returns_pandas_date_column_still_works() -> None:
     """A pandas frame with an explicit date column keeps working as before."""
     prices = pd.DataFrame(

@@ -61,6 +61,18 @@ def _promote_datetime_index(obj: Any) -> Any:
     return obj
 
 
+def _pandas_to_polars(obj: Any) -> pl.DataFrame:
+    """Convert a pandas DataFrame to Polars, without requiring pyarrow.
+
+    ``pl.from_pandas`` needs pyarrow for non-numpy columns such as tz-aware
+    datetimes; fall back to building the frame from Python lists.
+    """
+    try:
+        return pl.from_pandas(obj)
+    except ImportError:
+        return pl.DataFrame({col: obj[col].tolist() for col in obj.columns})
+
+
 def _compound_by_date(df: pl.DataFrame) -> pl.DataFrame:
     """Compound all rows with the same date into one daily return per date.
 
@@ -109,11 +121,7 @@ def ensure_polars(df: Any, name: str = "df") -> pl.DataFrame:
     if isinstance(df, pl.DataFrame):
         polars_df = df
     elif _is_pandas_object(df):
-        df = _normalize_pandas_input(df, name=name)
-        try:
-            polars_df = pl.from_pandas(df)
-        except ImportError:
-            polars_df = pl.DataFrame({col: df[col].tolist() for col in df.columns})
+        polars_df = _pandas_to_polars(_normalize_pandas_input(df, name=name))
     else:
         raise TypeError(
             f"{name} must be a Polars DataFrame, pandas DataFrame, or pandas Series, "
