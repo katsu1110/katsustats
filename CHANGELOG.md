@@ -7,6 +7,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Fixed
+- `utils.aggregate_returns(period="week")` buckets by ISO year-week (`%G-%V`). The previous `%Y-%W` key split a week spanning New Year into two buckets (e.g. `2021-52` and `2022-00`).
 - `stats.max_drawdown` returns NaN for empty input instead of raising `TypeError`; `calmar` and `recovery_factor` follow.
 - `stats.sortino`, `profit_factor`, `win_rate`, `avg_win` and `avg_loss` return NaN for empty input instead of `inf` or `0.0`, so every summary metric now reports an empty series as NaN.
 - The report functions (`full`, `basic`, `metrics`, `html`, `json`, `markdown`) raise `ValueError` for empty `returns` instead of producing a report of NaN values (or, for `html`, an unrelated matplotlib error). `katsustats report` and `katsustats snapshot` exit with a clear message when the input file has no data rows.
