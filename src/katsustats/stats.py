@@ -104,9 +104,11 @@ def sharpe(df: DataFrameLike, rf: float = 0.0, periods: int = 252) -> float:
 
 
 def sortino(df: DataFrameLike, rf: float = 0.0, periods: int = 252) -> float:
-    """Annualized Sortino ratio (downside deviation only)."""
+    """Annualized Sortino ratio (downside deviation only; NaN for empty input)."""
     r = _to_returns(df)
     rf_per_period = rf / periods
+    if r.len() == 0:
+        return float("nan")
     excess = r - rf_per_period
     # Downside deviation: RMS of min(excess, 0) over ALL days (not just negative ones)
     downside_sq_mean = (excess.clip(upper_bound=0.0) ** 2).mean()
@@ -123,12 +125,12 @@ def _float_or_nan(value: object) -> float:
 
 
 def max_drawdown(df: DataFrameLike) -> float:
-    """Maximum drawdown (returned as a negative value)."""
+    """Maximum drawdown (returned as a negative value; NaN for empty input)."""
     r = _to_returns(df)
     cumval = _cumulative_value(r)
     running_max = cumval.cum_max().clip(lower_bound=1.0)
     dd = (cumval - running_max) / running_max
-    return float(dd.min())
+    return _float_or_nan(dd.min())
 
 
 def calmar(df: DataFrameLike, periods: int = 252) -> float:
@@ -140,17 +142,19 @@ def calmar(df: DataFrameLike, periods: int = 252) -> float:
 
 
 def win_rate(df: DataFrameLike) -> float:
-    """Percentage of days with positive returns."""
+    """Percentage of days with positive returns (NaN for empty input)."""
     r = _to_returns(df)
     n = r.len()
     if n == 0:
-        return 0.0
+        return float("nan")
     return float((r > 0).sum() / n)
 
 
 def profit_factor(df: DataFrameLike) -> float:
-    """Gross profits / gross losses."""
+    """Gross profits / gross losses (NaN for empty input)."""
     r = _to_returns(df)
+    if r.len() == 0:
+        return float("nan")
     gains = r.filter(r > 0).sum()
     losses = r.filter(r < 0).abs().sum()
     if losses == 0:
@@ -169,8 +173,10 @@ def worst_day(df: DataFrameLike) -> float:
 
 
 def avg_win(df: DataFrameLike) -> float:
-    """Average return on winning days."""
+    """Average return on winning days (NaN for empty input)."""
     r = _to_returns(df)
+    if r.len() == 0:
+        return float("nan")
     wins = r.filter(r > 0)
     if wins.len() == 0:
         return 0.0
@@ -178,8 +184,10 @@ def avg_win(df: DataFrameLike) -> float:
 
 
 def avg_loss(df: DataFrameLike) -> float:
-    """Average return on losing days."""
+    """Average return on losing days (NaN for empty input)."""
     r = _to_returns(df)
+    if r.len() == 0:
+        return float("nan")
     losses = r.filter(r < 0)
     if losses.len() == 0:
         return 0.0
