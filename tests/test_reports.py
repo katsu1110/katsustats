@@ -452,3 +452,24 @@ class TestHighlightCardColors:
     def test_volatility_renders_neutral(self, sample_df):
         result = reports.html(sample_df)
         assert "Volatility" in result
+
+
+def test_metrics_full_survives_return_below_minus_100pct():
+    import datetime as dt
+
+    df = pl.DataFrame(
+        {
+            "date": [dt.date(2023, 1, 2), dt.date(2023, 1, 3), dt.date(2023, 1, 4)],
+            "returns": [-1.5, 0.1, 0.02],
+        }
+    )
+    table = reports.metrics(df, mode="full")
+    assert table.filter(pl.col("metric") == "Expected Return").height == 1
+
+
+def test_metrics_full_rar_honours_periods(sample_df):
+    def rar_cell(periods: int) -> str:
+        table = reports.metrics(sample_df, mode="full", periods=periods)
+        return table.filter(pl.col("metric") == "RAR")["strategy"][0]
+
+    assert rar_cell(365) != rar_cell(252)
