@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `stats.probabilistic_sharpe` applies the Bailey–López de Prado variance estimator to the per-period Sharpe ratio. The annualized Sharpe was previously substituted into that estimator, which pushed the reported probability toward 1 for ordinary sample sizes. `benchmark_sharpe` is still annualized, in the same units as `sharpe()`.
 - `stats.expected_return` returns NaN when ending wealth is negative (a return below -100%) instead of raising `TypeError` from a complex power, which also broke `reports.metrics(mode="full")`; `cagr` already handled this case.
 - `stats.rar` accepts `periods` (default 252) and `reports.metrics(mode="full")` passes it, so the RAR row no longer ignores a custom `periods` such as 365.
+- `stats.treynor_ratio` returns NaN when the benchmark shares no dates with the strategy instead of raising `TypeError`, which also broke `summary_metrics_raw` and `reports` with such a benchmark.
 
 ### Breaking changes
 - **Removed flat top-level exports**: `katsustats.sharpe`, `katsustats.html`, `katsustats.plot_cumulative_returns`, and similar names are gone. Use the modules instead: `katsustats.stats.sharpe`, `katsustats.reports.html`, `katsustats.plots.plot_cumulative_returns`.

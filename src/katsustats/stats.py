@@ -701,6 +701,8 @@ def treynor_ratio(
     Measures risk-adjusted return per unit of systematic (market) risk.
     """
     _, beta = alpha_beta(df, base_df, periods)
+    if math.isnan(beta):
+        return float("nan")
     if beta == 0:
         return 0.0
 
@@ -710,8 +712,11 @@ def treynor_ratio(
         base_df.rename({COL_RETURNS: "_base_returns"}), on=COL_DATE, how="inner"
     )
     r = joined.get_column(COL_RETURNS)
+    mean_r = r.mean()
+    if mean_r is None:
+        return float("nan")
     rf_per_period = rf / periods
-    annualized_excess = (float(r.mean()) - rf_per_period) * periods
+    annualized_excess = (float(mean_r) - rf_per_period) * periods
     return annualized_excess / beta
 
 
