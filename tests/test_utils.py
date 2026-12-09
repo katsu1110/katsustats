@@ -8,7 +8,7 @@ import pandas as pd
 import polars as pl
 import pytest
 
-from katsustats.utils import aggregate_returns, to_returns
+from katsustats.utils import aggregate_returns, to_prices, to_returns
 
 
 def test_to_returns_sorts_unsorted_prices_before_differencing() -> None:
@@ -23,6 +23,20 @@ def test_to_returns_sorts_unsorted_prices_before_differencing() -> None:
     result = to_returns(prices)
     assert result["date"].to_list() == [d(2024, 1, 1), d(2024, 1, 2), d(2024, 1, 3)]
     assert result["returns"].to_list() == pytest.approx([0.0, 0.1, 0.1])
+
+
+def test_to_prices_compounds_in_date_order_for_unsorted_input() -> None:
+    """Prices must compound chronologically, not in row order."""
+    d = datetime.date
+    returns = pl.DataFrame(
+        {
+            "date": [d(2024, 1, 3), d(2024, 1, 1), d(2024, 1, 2)],
+            "returns": [0.10, 0.0, -0.5],
+        }
+    )
+    result = to_prices(returns, base=100.0)
+    assert result["date"].to_list() == [d(2024, 1, 1), d(2024, 1, 2), d(2024, 1, 3)]
+    assert result["price"].to_list() == pytest.approx([100.0, 50.0, 55.0])
 
 
 # ---------------------------------------------------------------------------

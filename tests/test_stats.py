@@ -97,6 +97,13 @@ class TestSortino:
     def test_all_negative_negative_sortino(self, all_negative_df):
         assert stats.sortino(all_negative_df) < 0
 
+    def test_flat_zero_returns_is_zero_not_inf(self):
+        """No downside and no excess return is 0/0; it must not report inf."""
+        df = pl.DataFrame(
+            {"date": ["2023-01-02", "2023-01-03", "2023-01-04"], "returns": [0.0] * 3}
+        ).with_columns(pl.col("date").cast(pl.Date))
+        assert stats.sortino(df) == 0.0
+
     def test_known_value_uses_all_day_denominator(self):
         """Regression: denominator is RMS of min(excess,0) over ALL days."""
         df = pl.DataFrame(
