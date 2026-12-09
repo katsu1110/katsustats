@@ -104,7 +104,11 @@ def sharpe(df: DataFrameLike, rf: float = 0.0, periods: int = 252) -> float:
 
 
 def sortino(df: DataFrameLike, rf: float = 0.0, periods: int = 252) -> float:
-    """Annualized Sortino ratio (downside deviation only; NaN for empty input)."""
+    """Annualized Sortino ratio (downside deviation only; NaN for empty input).
+
+    Returns ``inf`` when there is positive excess return but no downside, and
+    0.0 for a flat series with neither.
+    """
     r = _to_returns(df)
     rf_per_period = rf / periods
     if r.len() == 0:
@@ -113,6 +117,11 @@ def sortino(df: DataFrameLike, rf: float = 0.0, periods: int = 252) -> float:
     # Downside deviation: RMS of min(excess, 0) over ALL days (not just negative ones)
     downside_sq_mean = (excess.clip(upper_bound=0.0) ** 2).mean()
     if downside_sq_mean is None or downside_sq_mean == 0.0:
+        # No downside. A flat series (zero mean excess) is 0/0, not infinite
+        # outperformance; report 0.0 like ``sharpe`` does for zero volatility.
+        mean_excess = excess.mean()
+        if mean_excess is None or mean_excess == 0.0:
+            return 0.0
         return float("inf")
     return float(excess.mean() / (downside_sq_mean**0.5) * np.sqrt(periods))
 

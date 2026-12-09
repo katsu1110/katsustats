@@ -66,12 +66,12 @@ def to_prices(
     df: DataFrameLike, base: float = 1e5, out_col: str = "price"
 ) -> pl.DataFrame:
     """Convert ``[date, returns]`` to prices rebased at ``base``."""
-    frame = ensure_polars(df)
+    # Sort before compounding: a cumulative product is order-dependent, so
+    # unsorted input would otherwise be compounded in row order, not date order.
+    frame = ensure_polars(df).sort(COL_DATE)
     r = frame.get_column(COL_RETURNS).cast(pl.Float64).fill_null(0.0)
     prices = base * (1 + r).cum_prod()
-    return pl.DataFrame({COL_DATE: frame.get_column(COL_DATE), out_col: prices}).sort(
-        COL_DATE
-    )
+    return pl.DataFrame({COL_DATE: frame.get_column(COL_DATE), out_col: prices})
 
 
 def to_log_returns(df: DataFrameLike) -> pl.DataFrame:

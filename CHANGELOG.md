@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Fixed
+- `utils.to_prices` compounds returns in date order. Unsorted input was previously compounded in row order and only then sorted by date, so the price path was wrong.
+- `stats.sortino` returns 0.0 for a flat series (no downside and zero mean excess return) instead of `inf`, matching `sharpe` for zero volatility; `adjusted_sortino` follows. Positive excess return with no downside still returns `inf`.
 - `utils.to_returns` accepts pandas prices with dates in a `DatetimeIndex` (named or unnamed, tz-aware included), as returned by yfinance; a `pd.Series` is used as the price column whatever its name. These inputs previously raised `ColumnNotFoundError` or `ValueError`.
 - `utils.aggregate_returns(period="week")` buckets by ISO year-week (`%G-%V`). The previous `%Y-%W` key split a week spanning New Year into two buckets (e.g. `2021-52` and `2022-00`).
 - `stats.max_drawdown` returns NaN for empty input instead of raising `TypeError`; `calmar` and `recovery_factor` follow.
