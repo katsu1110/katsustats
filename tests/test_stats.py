@@ -1629,6 +1629,15 @@ class TestTreynorRatio:
         t1 = stats.treynor_ratio(sample_df, benchmark_df, rf=0.05)
         assert t1 < t0
 
+    def test_no_overlapping_dates_is_nan(self, sample_df):
+        shifted = sample_df.with_columns(pl.col("date") + pl.duration(days=100000))
+        assert math.isnan(stats.treynor_ratio(sample_df, shifted))
+
+    def test_summary_metrics_raw_no_overlap_does_not_raise(self, sample_df):
+        shifted = sample_df.with_columns(pl.col("date") + pl.duration(days=100000))
+        raw = stats.summary_metrics_raw(sample_df, shifted)
+        assert math.isnan(raw["treynor_ratio"])
+
 
 class TestUpCapture:
     def test_positive(self, sample_df, benchmark_df):
