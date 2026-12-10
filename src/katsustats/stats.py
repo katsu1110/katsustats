@@ -160,14 +160,15 @@ def win_rate(df: DataFrameLike) -> float:
 
 
 def profit_factor(df: DataFrameLike) -> float:
-    """Gross profits / gross losses (NaN for empty input)."""
+    """Gross profits / gross losses (NaN for empty or all-zero input)."""
     r = _to_returns(df)
     if r.len() == 0:
         return float("nan")
     gains = r.filter(r > 0).sum()
     losses = r.filter(r < 0).abs().sum()
     if losses == 0:
-        return float("inf")
+        # 0/0 (no profits and no losses) is undefined, matching gain_to_pain.
+        return float("nan") if gains == 0 else float("inf")
     return float(gains / losses)
 
 
