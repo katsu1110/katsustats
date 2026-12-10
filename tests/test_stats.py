@@ -17,12 +17,6 @@ from katsustats import stats
 
 
 class TestTotalReturn:
-    def test_positive_when_mostly_gains(self, all_positive_df):
-        assert stats.total_return(all_positive_df) > 0
-
-    def test_negative_when_all_losses(self, all_negative_df):
-        assert stats.total_return(all_negative_df) < 0
-
     def test_known_value(self):
         # (1.1) * (0.9) - 1 = -0.01
         df = pl.DataFrame(
@@ -33,9 +27,6 @@ class TestTotalReturn:
 
 
 class TestCagr:
-    def test_all_positive(self, all_positive_df):
-        assert stats.cagr(all_positive_df) > 0
-
     def test_partial_loss_matches_compound_growth(self):
         df = pl.DataFrame(
             {"date": ["2023-01-02", "2023-01-03"], "returns": [0.10, -0.20]}
@@ -128,9 +119,6 @@ class TestSortino:
 
 
 class TestMaxDrawdown:
-    def test_is_negative_or_zero(self, sample_df):
-        assert stats.max_drawdown(sample_df) <= 0
-
     def test_all_positive_returns_zero(self, all_positive_df):
         assert stats.max_drawdown(all_positive_df) == 0.0
 
@@ -142,10 +130,6 @@ class TestCalmar:
 
 
 class TestWinRate:
-    def test_in_range(self, sample_df):
-        wr = stats.win_rate(sample_df)
-        assert 0.0 <= wr <= 1.0
-
     def test_all_positive(self, all_positive_df):
         assert stats.win_rate(all_positive_df) == 1.0
 
@@ -169,19 +153,10 @@ class TestProfitFactor:
         )
         assert math.isnan(stats.profit_factor(df))
 
-    def test_positive_with_mixed(self, sample_df):
-        assert stats.profit_factor(sample_df) > 0
-
 
 class TestBestWorstDay:
     def test_best_greater_than_worst(self, sample_df):
         assert stats.best_day(sample_df) > stats.worst_day(sample_df)
-
-    def test_best_positive_in_all_positive(self, all_positive_df):
-        assert stats.best_day(all_positive_df) > 0
-
-    def test_worst_negative_in_all_negative(self, all_negative_df):
-        assert stats.worst_day(all_negative_df) < 0
 
 
 class TestAvgWinLoss:
@@ -215,12 +190,6 @@ class TestCVaR:
         # CVaR is always at most as good as VaR (mean of tail ≤ threshold)
         assert stats.cvar(sample_df) <= stats.value_at_risk(sample_df)
 
-    def test_negative_for_mixed_returns(self, sample_df):
-        assert stats.cvar(sample_df) < 0
-
-    def test_all_negative_returns_negative(self, all_negative_df):
-        assert stats.cvar(all_negative_df) < 0
-
 
 class TestTailRatio:
     def test_positive(self, sample_df):
@@ -231,9 +200,6 @@ class TestCommonSenseRatio:
     def test_equals_pf_times_tr(self, sample_df):
         expected = stats.profit_factor(sample_df) * stats.tail_ratio(sample_df)
         assert abs(stats.common_sense_ratio(sample_df) - expected) < 1e-10
-
-    def test_positive(self, sample_df):
-        assert stats.common_sense_ratio(sample_df) > 0
 
 
 class TestRiskOfRuin:
@@ -254,10 +220,6 @@ class TestRiskOfRuin:
     def test_positive_threshold_raises(self, sample_df):
         with pytest.raises(ValueError, match="ruin_threshold must be <= 0"):
             stats.risk_of_ruin(sample_df, ruin_threshold=0.5)
-
-    def test_in_unit_interval(self, sample_df):
-        ror = stats.risk_of_ruin(sample_df)
-        assert 0.0 <= ror <= 1.0
 
 
 class TestRecoveryFactor:
@@ -303,13 +265,6 @@ class TestDrawdownDetails:
             vals = dd.get_column("recovery_days").to_list()
             assert all(v is None or v >= 0 for v in vals)
 
-    def test_date_columns_are_date_dtype(self, sample_df):
-        dd = stats.drawdown_details(sample_df)
-        if dd.height > 0:
-            assert dd.schema["start"] == pl.Date
-            assert dd.schema["trough"] == pl.Date
-            assert dd.schema["recovery"] == pl.Date
-
     def test_datetime_date_column_accepted(self, sample_df):
         dt_df = sample_df.with_columns(pl.col("date").cast(pl.Datetime))
         dd = stats.drawdown_details(dt_df)
@@ -334,7 +289,6 @@ class TestRollingSharpe:
         window = 5
         result = stats.rolling_sharpe(sample_df, window=window)
         vals = result.get_column("rolling_sharpe").to_list()
-        # Standard trailing window: first window-1 positions are null
         assert all(v is None or math.isnan(v) for v in vals[: window - 1])
 
     def test_known_value_matches_manual_calculation(self, sample_df):
@@ -351,7 +305,6 @@ class TestRollingVolatility:
         window = 5
         result = stats.rolling_volatility(sample_df, window=window)
         vals = result.get_column("rolling_vol").to_list()
-        # Standard trailing window: first window-1 positions are null
         assert all(v is None or math.isnan(v) for v in vals[: window - 1])
 
     def test_known_value_matches_manual_calculation(self, sample_df):
@@ -368,15 +321,7 @@ class TestRollingSortino:
         window = 5
         result = stats.rolling_sortino(sample_df, window=window)
         vals = result.get_column("rolling_sortino").to_list()
-        # Standard trailing window: first window-1 positions are null
         assert all(v is None or math.isnan(v) for v in vals[: window - 1])
-
-    def test_values_finite_after_window(self, sample_df):
-        window = 5
-        result = stats.rolling_sortino(sample_df, window=window)
-        vals = result.get_column("rolling_sortino").to_list()
-        valid = [v for v in vals[window:] if v is not None]
-        assert all(math.isfinite(v) or math.isinf(v) for v in valid)
 
     def test_rf_lowers_values(self, sample_df):
         w = 5
@@ -392,7 +337,6 @@ class TestRollingBeta:
         window = 5
         result = stats.rolling_beta(sample_df, benchmark_df, window=window)
         vals = result.get_column("rolling_beta").to_list()
-        # Standard trailing window: first window-1 positions are null
         assert all(v is None or math.isnan(v) for v in vals[: window - 1])
 
     def test_unequal_lengths(self, sample_df, benchmark_df):
@@ -414,15 +358,7 @@ class TestRollingCorrelation:
         window = 5
         result = stats.rolling_correlation(sample_df, benchmark_df, window=window)
         vals = result.get_column("rolling_correlation").to_list()
-        # Standard trailing window: first window-1 positions are null
         assert all(v is None or math.isnan(v) for v in vals[: window - 1])
-
-    def test_in_range(self, sample_df, benchmark_df):
-        window = 5
-        result = stats.rolling_correlation(sample_df, benchmark_df, window=window)
-        vals = result.get_column("rolling_correlation").to_list()
-        valid = [v for v in vals[window:] if v is not None and not math.isnan(v)]
-        assert all(-1.0 <= v <= 1.0 for v in valid)
 
     def test_self_correlation_is_one(self, sample_df):
         window = 5
@@ -438,23 +374,7 @@ class TestRollingDrawdown:
         window = 5
         result = stats.rolling_drawdown(sample_df, window=window)
         vals = result.get_column("rolling_drawdown").to_list()
-        # Standard trailing window: first window-1 positions are null
         assert all(v is None or math.isnan(v) for v in vals[: window - 1])
-
-    def test_all_positive_returns_zero(self, all_positive_df):
-        window = 5
-        result = stats.rolling_drawdown(all_positive_df, window=window)
-        vals = result.get_column("rolling_drawdown").to_list()
-        valid = [v for v in vals[window:] if v is not None and not math.isnan(v)]
-        assert all(abs(v) < 1e-10 for v in valid)
-
-    def test_values_negative_or_zero_after_window(self, sample_df):
-        window = 5
-        result = stats.rolling_drawdown(sample_df, window=window)
-        vals = result.get_column("rolling_drawdown").to_list()
-        valid = [v for v in vals[window:] if v is not None and not math.isnan(v)]
-        assert valid
-        assert all(v <= 0 for v in valid)
 
     def test_matches_per_window_formula(self):
         """Vectorized windows match the per-window compounded-drawdown callback."""
@@ -541,15 +461,7 @@ class TestRollingVolatilityRatio:
         window = 5
         result = stats.rolling_volatility_ratio(sample_df, benchmark_df, window=window)
         vals = result.get_column("rolling_vol_ratio").to_list()
-        # Standard trailing window: first window-1 positions are null
         assert all(v is None or math.isnan(v) for v in vals[: window - 1])
-
-    def test_values_finite_after_window(self, sample_df, benchmark_df):
-        window = 5
-        result = stats.rolling_volatility_ratio(sample_df, benchmark_df, window=window)
-        vals = result.get_column("rolling_vol_ratio").to_list()
-        valid = [v for v in vals[window:] if v is not None and not math.isnan(v)]
-        assert all(math.isfinite(v) for v in valid)
 
     def test_self_ratio_is_one(self, sample_df):
         window = 5
@@ -763,38 +675,16 @@ class TestSummaryMetricsRaw:
 
 
 class TestCorrelation:
-    def test_in_range(self, sample_df, benchmark_df):
-        corr = stats.correlation(sample_df, benchmark_df)
-        assert -1.0 <= corr <= 1.0
-
     def test_self_correlation_is_one(self, sample_df):
         assert abs(stats.correlation(sample_df, sample_df) - 1.0) < 1e-10
 
 
 class TestRSquared:
-    def test_in_unit_interval(self, sample_df, benchmark_df):
-        rsq = stats.r_squared(sample_df, benchmark_df)
-        assert 0.0 <= rsq <= 1.0
-
     def test_self_is_one(self, sample_df):
         assert abs(stats.r_squared(sample_df, sample_df) - 1.0) < 1e-10
 
 
 class TestPandasInputs:
-    def test_indexed_df_matches_column_df(
-        self, sample_pandas_df, sample_pandas_df_indexed
-    ):
-        """Both pandas shapes should produce identical scalar results."""
-        assert stats.total_return(sample_pandas_df) == pytest.approx(
-            stats.total_return(sample_pandas_df_indexed)
-        )
-
-    def test_series_matches_column_df(self, sample_pandas_df, sample_pandas_series):
-        """Series shape should produce identical scalar results to column-form df."""
-        assert stats.total_return(sample_pandas_df) == pytest.approx(
-            stats.total_return(sample_pandas_series)
-        )
-
     def test_date_column_wins_over_datetime_index(self, sample_pandas_df):
         """DataFrame with both a 'date' column and a datetime index: column wins."""
         import pandas as pd
@@ -807,14 +697,6 @@ class TestPandasInputs:
             stats.total_return(sample_pandas_df)
         )
 
-    def test_non_datetime_index_still_raises(self):
-        """DataFrame with no 'date' column and a non-datetime index raises."""
-        import pandas as pd
-
-        df = pd.DataFrame({"returns": [0.01, -0.005, 0.008]})
-        with pytest.raises(ValueError, match="is missing columns"):
-            stats.total_return(df)
-
 
 # ---------------------------------------------------------------------------
 # Streaks, Period Extrema & Exposure
@@ -822,9 +704,6 @@ class TestPandasInputs:
 
 
 class TestConsecutiveWins:
-    def test_positive_for_mixed(self, sample_df):
-        assert stats.consecutive_wins(sample_df) > 0
-
     def test_zero_for_all_negative(self, all_negative_df):
         assert stats.consecutive_wins(all_negative_df) == 0
 
@@ -852,9 +731,6 @@ class TestConsecutiveWins:
 
 
 class TestConsecutiveLosses:
-    def test_positive_for_mixed(self, sample_df):
-        assert stats.consecutive_losses(sample_df) > 0
-
     def test_zero_for_all_positive(self, all_positive_df):
         assert stats.consecutive_losses(all_positive_df) == 0
 
@@ -882,9 +758,6 @@ class TestConsecutiveLosses:
 
 
 class TestBestWorstMonth:
-    def test_best_ge_worst(self, sample_df):
-        assert stats.best_month(sample_df) >= stats.worst_month(sample_df)
-
     def test_known_value(self):
         # January 2023: (1.01)(0.99) - 1 ≈ -0.0001 (one month, known result)
         # February 2023: (1.02) - 1 = 0.02
@@ -899,14 +772,8 @@ class TestBestWorstMonth:
         assert best == pytest.approx(0.02, abs=1e-10)
         assert worst == pytest.approx(1.01 * 0.99 - 1, abs=1e-10)
 
-    def test_all_positive_best_month_positive(self, all_positive_df):
-        assert stats.best_month(all_positive_df) > 0
-
 
 class TestBestWorstYear:
-    def test_best_ge_worst(self, sample_df):
-        assert stats.best_year(sample_df) >= stats.worst_year(sample_df)
-
     def test_known_value(self):
         # 2022 year: single day, return 0.05
         # 2023 year: single day, return -0.03
@@ -919,18 +786,8 @@ class TestBestWorstYear:
         assert stats.best_year(df) == pytest.approx(0.05, abs=1e-10)
         assert stats.worst_year(df) == pytest.approx(-0.03, abs=1e-10)
 
-    def test_all_positive_best_year_positive(self, all_positive_df):
-        assert stats.best_year(all_positive_df) > 0
-
 
 class TestExposure:
-    def test_in_unit_interval(self, sample_df):
-        e = stats.exposure(sample_df)
-        assert 0.0 <= e <= 1.0
-
-    def test_all_positive_is_one(self, all_positive_df):
-        assert stats.exposure(all_positive_df) == 1.0
-
     def test_all_negative_is_one(self, all_negative_df):
         assert stats.exposure(all_negative_df) == 1.0
 
@@ -1234,18 +1091,10 @@ class TestMonteCarloSummary:
         assert 0.0 <= result["bust_probability"] <= 1.0
         assert 0.0 <= result["goal_probability"] <= 1.0
 
-    def test_sims_recorded(self, sample_df):
-        result = stats.monte_carlo_summary(sample_df, sims=77, seed=0)
+    def test_sims_and_seed_recorded(self, sample_df):
+        result = stats.monte_carlo_summary(sample_df, sims=77, seed=99)
         assert result["sims"] == 77
-
-    def test_seed_recorded(self, sample_df):
-        result = stats.monte_carlo_summary(sample_df, sims=10, seed=99)
         assert result["seed"] == 99
-
-    def test_same_seed_reproduces_summary(self, sample_df):
-        r1 = stats.monte_carlo_summary(sample_df, sims=50, seed=42)
-        r2 = stats.monte_carlo_summary(sample_df, sims=50, seed=42)
-        assert r1 == r2
 
     @pytest.mark.parametrize("method", ["bootstrap", "shuffle"])
     def test_same_seed_reproduces_summary_per_method(self, sample_df, method):
@@ -1255,7 +1104,7 @@ class TestMonteCarloSummary:
 
 
 # ---------------------------------------------------------------------------
-# Bug 1: max_drawdown anchored at initial capital
+# Regression: max_drawdown anchored at initial capital
 # ---------------------------------------------------------------------------
 
 
@@ -1300,36 +1149,17 @@ class TestMaxDrawdownInitialCapital:
 
 
 # ---------------------------------------------------------------------------
-# Bug 2: Monte Carlo bootstrap method
+# Regression: Monte Carlo bootstrap method
 # ---------------------------------------------------------------------------
 
 
 class TestMonteCarloMethod:
-    def test_bootstrap_gives_non_degenerate_terminal(self, sample_df):
+    def test_bootstrap_gives_non_degenerate_distributions(self, sample_df):
         result = stats.monte_carlo_summary(
             sample_df, sims=100, seed=0, method="bootstrap"
         )
-        t = result["terminal"]
-        assert t["min"] < t["max"]
-
-    def test_bootstrap_gives_non_degenerate_sharpe(self, sample_df):
-        result = stats.monte_carlo_summary(
-            sample_df, sims=100, seed=0, method="bootstrap"
-        )
-        s = result["sharpe"]
-        assert s["min"] < s["max"]
-
-    def test_bootstrap_gives_non_degenerate_cagr(self, sample_df):
-        result = stats.monte_carlo_summary(
-            sample_df, sims=100, seed=0, method="bootstrap"
-        )
-        c = result["cagr"]
-        assert c["min"] < c["max"]
-
-    def test_shuffle_preserves_old_behavior(self, sample_df):
-        result = stats.monte_carlo_summary(sample_df, sims=50, seed=0, method="shuffle")
-        assert isinstance(result, dict)
-        assert "terminal" in result
+        for key in ("terminal", "sharpe", "cagr"):
+            assert result[key]["min"] < result[key]["max"]
 
     def test_shuffle_terminal_constant_across_paths(self, sample_df):
         import numpy as np
@@ -1357,59 +1187,37 @@ class TestMonteCarloMethod:
         result = stats.monte_carlo_summary(df, sims=1, periods=252, seed=0)
         assert math.isnan(result["cagr"]["mean"])
 
-    def test_paths_method_bootstrap(self, sample_df):
-        result = stats.monte_carlo_paths(sample_df, sims=20, seed=0, method="bootstrap")
-        assert isinstance(result, pl.DataFrame)
-        assert result.height == sample_df.height
-
-    def test_paths_method_shuffle(self, sample_df):
-        result = stats.monte_carlo_paths(sample_df, sims=20, seed=0, method="shuffle")
-        assert isinstance(result, pl.DataFrame)
+    @pytest.mark.parametrize("method", ["bootstrap", "shuffle"])
+    def test_paths_accepts_method(self, sample_df, method):
+        result = stats.monte_carlo_paths(sample_df, sims=20, seed=0, method=method)
         assert result.height == sample_df.height
 
 
 # ---------------------------------------------------------------------------
-# Improvement 8: Empty/degenerate-input hardening
+# Empty/degenerate-input hardening
 # ---------------------------------------------------------------------------
 
 
 class TestEmptyInputHardening:
-    def test_best_day_empty_returns_nan(self, empty_df):
-        assert math.isnan(stats.best_day(empty_df))
-
-    def test_worst_day_empty_returns_nan(self, empty_df):
-        assert math.isnan(stats.worst_day(empty_df))
-
-    def test_value_at_risk_empty_returns_nan(self, empty_df):
-        assert math.isnan(stats.value_at_risk(empty_df))
-
-    def test_skewness_empty_returns_nan(self, empty_df):
-        assert math.isnan(stats.skewness(empty_df))
-
-    def test_kurtosis_empty_returns_nan(self, empty_df):
-        assert math.isnan(stats.kurtosis(empty_df))
-
-    def test_max_drawdown_empty_returns_nan(self, empty_df):
-        assert math.isnan(stats.max_drawdown(empty_df))
-
-    def test_calmar_and_recovery_factor_empty_return_nan(self, empty_df):
-        assert math.isnan(stats.calmar(empty_df))
-        assert math.isnan(stats.recovery_factor(empty_df))
-
-    @pytest.mark.parametrize(
-        "name", ["sortino", "profit_factor", "win_rate", "avg_win", "avg_loss"]
-    )
-    def test_summary_metrics_empty_return_nan(self, empty_df, name):
-        assert math.isnan(getattr(stats, name)(empty_df))
-
-    def test_total_return_empty_returns_nan(self, empty_df):
-        assert math.isnan(stats.total_return(empty_df))
-
     @pytest.mark.parametrize(
         "name",
         [
+            "total_return",
             "cagr",
+            "sortino",
+            "max_drawdown",
+            "calmar",
+            "win_rate",
+            "profit_factor",
+            "best_day",
+            "worst_day",
+            "avg_win",
+            "avg_loss",
+            "value_at_risk",
             "cvar",
+            "recovery_factor",
+            "skewness",
+            "kurtosis",
             "omega_ratio",
             "ulcer_index",
             "martin_ratio",

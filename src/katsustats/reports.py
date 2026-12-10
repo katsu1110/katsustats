@@ -1279,7 +1279,6 @@ def _grouped_metrics_to_html_table(
     data = df.to_dict(as_series=False)
     n_rows = len(data[cols[0]])
 
-    # Map metrics to their row index
     metric_to_idx = {data["metric"][i]: i for i in range(n_rows)}
 
     rows_html: list[str] = []
@@ -1289,12 +1288,10 @@ def _grouped_metrics_to_html_table(
     colspan = len(cols)
 
     for group_name, metric_names in _METRIC_GROUPS.items():
-        # Filter to metrics that actually exist in the dataframe
         valid_metrics = [m for m in metric_names if m in metric_to_idx]
         if not valid_metrics:
             continue
 
-        # Add group header
         rows_html.append(
             f'<tr class="metric-group"><td colspan="{colspan}">{_html.escape(group_name)}</td></tr>'
         )

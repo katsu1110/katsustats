@@ -13,49 +13,32 @@ from katsustats._dataframe import ensure_polars
 
 
 def test_ensure_polars_with_polars_df(sample_df: pl.DataFrame) -> None:
-    """Test that a valid Polars DataFrame is returned unchanged."""
     result = ensure_polars(sample_df)
-    assert isinstance(result, pl.DataFrame)
-    assert result.columns == ["date", "returns"]
-    assert result.schema["date"] == pl.Date
     assert_frame_equal(result, sample_df)
 
 
 def test_ensure_polars_with_pandas_df(
     sample_pandas_df: pd.DataFrame, sample_df: pl.DataFrame
 ) -> None:
-    """Test that a valid pandas DataFrame is converted correctly."""
     result = ensure_polars(sample_pandas_df)
-    assert isinstance(result, pl.DataFrame)
-    assert result.columns == ["date", "returns"]
-    assert result.schema["date"] == pl.Date
     assert_frame_equal(result, sample_df)
 
 
 def test_ensure_polars_with_pandas_df_indexed(
     sample_pandas_df_indexed: pd.DataFrame, sample_df: pl.DataFrame
 ) -> None:
-    """Test that a pandas DataFrame with a DatetimeIndex is converted correctly."""
     result = ensure_polars(sample_pandas_df_indexed)
-    assert isinstance(result, pl.DataFrame)
-    assert result.columns == ["date", "returns"]
-    assert result.schema["date"] == pl.Date
     assert_frame_equal(result, sample_df)
 
 
 def test_ensure_polars_with_pandas_series(
     sample_pandas_series: pd.Series, sample_df: pl.DataFrame
 ) -> None:
-    """Test that a pandas Series with a DatetimeIndex is converted correctly."""
     result = ensure_polars(sample_pandas_series)
-    assert isinstance(result, pl.DataFrame)
-    assert result.columns == ["date", "returns"]
-    assert result.schema["date"] == pl.Date
     assert_frame_equal(result, sample_df)
 
 
 def test_ensure_polars_invalid_type() -> None:
-    """Test that passing a list raises a TypeError."""
     with pytest.raises(
         TypeError,
         match="df must be a Polars DataFrame, pandas DataFrame, or pandas Series, got list",
@@ -64,14 +47,12 @@ def test_ensure_polars_invalid_type() -> None:
 
 
 def test_ensure_polars_missing_columns() -> None:
-    """Test that a pandas DataFrame missing columns raises a ValueError."""
     df = pd.DataFrame({"price": [1, 2]})
     with pytest.raises(ValueError, match="df is missing columns"):
         ensure_polars(df)
 
 
 def test_ensure_polars_invalid_pandas_type() -> None:
-    """Test that passing an unsupported pandas object raises a TypeError."""
     idx = pd.Index([1, 2, 3])
     with pytest.raises(
         TypeError,
@@ -81,7 +62,6 @@ def test_ensure_polars_invalid_pandas_type() -> None:
 
 
 def test_ensure_polars_duplicate_dates() -> None:
-    """Test that duplicate dates are correctly compounded and issue a warning."""
     df = pl.DataFrame(
         {
             "date": [

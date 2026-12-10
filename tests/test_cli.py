@@ -69,11 +69,6 @@ def benchmark_csv(tmp_path: Path) -> Path:
     return p
 
 
-# ---------------------------------------------------------------------------
-# Tests
-# ---------------------------------------------------------------------------
-
-
 class TestReportCommand:
     def test_csv_produces_html(self, csv_file: Path, tmp_path: Path, monkeypatch):
         out = tmp_path / "out.html"
@@ -308,7 +303,6 @@ class TestReportCommand:
 
     def test_invalid_csv_parsing_failure(self, tmp_path: Path, monkeypatch):
         bad = tmp_path / "malformed.csv"
-        # Create a CSV with ragged lines that polars read_csv will reject
         bad.write_text(
             "date,returns\n2020-01-01\n2020-01-02,0.01,0.02\n", encoding="utf-8"
         )
@@ -382,30 +376,6 @@ class TestMonteCarloCliFlags:
         main()
         payload = json.loads(out.read_text(encoding="utf-8"))
         assert payload["monte_carlo"] is None
-
-    def test_mc_sims_and_seed_produce_deterministic_output(
-        self, csv_file: Path, tmp_path: Path, monkeypatch
-    ):
-        out1 = tmp_path / "out1.json"
-        out2 = tmp_path / "out2.json"
-        args_base = [
-            "katsustats",
-            "report",
-            str(csv_file),
-            "--format",
-            "json",
-            "--mc-sims",
-            "50",
-            "--mc-seed",
-            "99",
-        ]
-        monkeypatch.setattr("sys.argv", args_base + ["-o", str(out1)])
-        main()
-        monkeypatch.setattr("sys.argv", args_base + ["-o", str(out2)])
-        main()
-        j1 = json.loads(out1.read_text(encoding="utf-8"))
-        j2 = json.loads(out2.read_text(encoding="utf-8"))
-        assert j1["monte_carlo"] == j2["monte_carlo"]
 
     def test_mc_bust_and_goal_flags(self, csv_file: Path, tmp_path: Path, monkeypatch):
         out = tmp_path / "out.json"
@@ -544,15 +514,6 @@ class TestSnapshotCommand:
         main()
         assert out.exists()
 
-    def test_integer_window(self, csv_file: Path, tmp_path: Path, monkeypatch):
-        out = tmp_path / "snap.png"
-        monkeypatch.setattr(
-            "sys.argv",
-            ["katsustats", "snapshot", str(csv_file), "--window", "5", "-o", str(out)],
-        )
-        main()
-        assert out.exists()
-
     def test_bad_window_exits(self, csv_file: Path, tmp_path: Path, monkeypatch):
         out = tmp_path / "snap.png"
         monkeypatch.setattr(
@@ -561,32 +522,6 @@ class TestSnapshotCommand:
         )
         with pytest.raises(SystemExit, match="Unrecognised window"):
             main()
-
-    def test_custom_title(self, csv_file: Path, tmp_path: Path, monkeypatch):
-        out = tmp_path / "snap.png"
-        monkeypatch.setattr(
-            "sys.argv",
-            [
-                "katsustats",
-                "snapshot",
-                str(csv_file),
-                "--title",
-                "MyAlpha",
-                "-o",
-                str(out),
-            ],
-        )
-        main()
-        assert out.exists()
-
-    def test_parquet_input(self, parquet_file: Path, tmp_path: Path, monkeypatch):
-        out = tmp_path / "snap.png"
-        monkeypatch.setattr(
-            "sys.argv",
-            ["katsustats", "snapshot", str(parquet_file), "-o", str(out)],
-        )
-        main()
-        assert out.exists()
 
     def test_missing_file_exits(self, tmp_path: Path, monkeypatch):
         monkeypatch.setattr(

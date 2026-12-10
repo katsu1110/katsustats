@@ -108,7 +108,7 @@ def benchmark_df() -> pl.DataFrame:
 
 @pytest.fixture
 def sample_pandas_df() -> pd.DataFrame:
-    """20 weekdays, mix of positive and negative returns, as pandas."""
+    """``sample_df`` as pandas with a date column."""
     return pd.DataFrame({"date": _WEEKDAYS, "returns": _RETURNS})
 
 
@@ -124,23 +124,6 @@ def sample_pandas_series() -> pd.Series:
     """20 weekdays, mix of positive and negative returns — pd.Series form."""
     idx = pd.DatetimeIndex([pd.Timestamp(d) for d in _WEEKDAYS])
     return pd.Series(_RETURNS, index=idx, name="returns")
-
-
-@pytest.fixture
-def grouped_sample_pandas_df() -> pd.DataFrame:
-    """20 weekdays of grouped portfolio PnL contributions, as pandas."""
-    groups = ["Tech", "Energy", "Financials"]
-    rows: list[dict[str, object]] = []
-    for date, ret in zip(_WEEKDAYS, _RETURNS):
-        rows.extend(
-            [
-                {"date": date, "group": groups[0], "returns": ret * 0.5},
-                {"date": date, "group": groups[1], "returns": ret * 0.3},
-                {"date": date, "group": groups[2], "returns": ret * 0.2},
-            ]
-        )
-
-    return pd.DataFrame(rows)
 
 
 @pytest.fixture
