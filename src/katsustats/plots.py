@@ -273,7 +273,6 @@ def plot_monthly_heatmap(df: DataFrameLike, figsize: tuple = (12, 5)) -> Figure:
         "Dec",
     ]
 
-    # Build 2D array
     data = np.full((len(years), 12), np.nan)
     for row in monthly.iter_rows(named=True):
         yi = years.index(row["year"])
@@ -282,7 +281,7 @@ def plot_monthly_heatmap(df: DataFrameLike, figsize: tuple = (12, 5)) -> Figure:
 
     fig, ax = plt.subplots(figsize=figsize)
 
-    # Custom diverging colormap
+    # Symmetric color scale around zero.
     vmax = max(abs(np.nanmin(data)), abs(np.nanmax(data)))
     if vmax == 0:
         vmax = 0.01
@@ -300,7 +299,6 @@ def plot_monthly_heatmap(df: DataFrameLike, figsize: tuple = (12, 5)) -> Figure:
     ax.set_yticks(range(len(years)))
     ax.set_yticklabels([str(y) for y in years], fontsize=9)
 
-    # Annotate cells
     for i in range(len(years)):
         for j in range(12):
             val = data[i, j]
@@ -367,7 +365,6 @@ def plot_yearly_returns(
 
     if base_df is not None:
         bench_y = _yearly(base_df)
-        # Align by year
         bench_dict = dict(
             zip(
                 bench_y.get_column("year").to_list(),
@@ -795,7 +792,6 @@ def plot_returns_vs_benchmark(
     beta = float(beta)
     alpha_daily = float(alpha_daily)
 
-    # R²
     mean_r = float(np.mean(r))
     r_pred = beta * b + alpha_daily
     ss_res = float(np.sum((r - r_pred) ** 2))
@@ -805,18 +801,14 @@ def plot_returns_vs_benchmark(
     fig, ax = plt.subplots(figsize=figsize)
     _apply_style(ax, fig)
 
-    # Scatter points
     ax.scatter(b, r, color=_COLORS["neutral"], alpha=0.6, s=18, linewidths=0)
 
-    # Regression line
     x_line = np.array([b.min(), b.max()])
     ax.plot(x_line, beta * x_line + alpha_daily, color=_COLORS["strategy"], lw=1.8)
 
-    # Zero reference lines
     ax.axhline(0, color=_COLORS["neutral"], lw=0.8, ls="--")
     ax.axvline(0, color=_COLORS["neutral"], lw=0.8, ls="--")
 
-    # Annotation
     sign = "+" if alpha_daily >= 0 else ""
     annotation = (
         f"α = {sign}{alpha_daily:.4%}/day\nβ = {beta:.2f}\nR² = {r_squared:.2f}"
@@ -848,7 +840,7 @@ def plot_returns_vs_benchmark(
 
 
 # ---------------------------------------------------------------------------
-# Plot: Day-of-Week Returns (New Feature)
+# Plot: Day-of-Week Returns
 # ---------------------------------------------------------------------------
 
 
@@ -1310,7 +1302,6 @@ def plot_snapshot(
     cumret = np.concatenate([[0.0], cumret_raw])
     dates = np.concatenate([[dates_raw[0] - np.timedelta64(1, "D")], dates_raw])
 
-    # Drawdown
     cumval = stats._cumulative_value(r).to_numpy()
     running_max = np.maximum.accumulate(cumval)
     cumval_full = np.concatenate([[1.0], cumval])
@@ -1343,7 +1334,6 @@ def plot_snapshot(
             label="Daily Return",
         )
 
-    # Equity curve fills and line
     ax_curve.fill_between(
         dates,
         cumret,
@@ -1387,7 +1377,6 @@ def plot_snapshot(
     ax_curve.yaxis.set_major_formatter(mticker.FuncFormatter(_pct_formatter))
     ax_curve.set_ylabel("Cum. Return", fontsize=9, color=c_label)
 
-    # Drawdown fill
     ax_dd.fill_between(
         dates, dd_full, 0, color=c_neg, alpha=0.4 if is_dark else 0.3, zorder=1
     )
@@ -1396,7 +1385,6 @@ def plot_snapshot(
     ax_dd.yaxis.set_major_formatter(mticker.FuncFormatter(_pct_formatter))
     ax_dd.set_ylabel("Drawdown", fontsize=9, color=c_label)
 
-    # Add a clean legend to the top chart
     leg = ax_curve.legend(
         loc="upper left",
         frameon=True,

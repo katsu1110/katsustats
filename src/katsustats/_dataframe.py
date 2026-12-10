@@ -20,15 +20,9 @@ def _is_pandas_object(obj: Any) -> bool:
 def _normalize_pandas_input(obj: Any, name: str = "df") -> Any:
     """Normalize quantstats-style pandas inputs to a column-form DataFrame.
 
-    Accepts:
-    - ``pd.Series`` with a DatetimeIndex: converted to a DataFrame with a
-      ``returns`` column, then treated as a DatetimeIndex DataFrame.
-    - ``pd.DataFrame`` with no ``date`` column and a datetime-like index:
-      the index is promoted to a ``date`` column.
-    - ``pd.DataFrame`` that already has a ``date`` column: returned unchanged.
-
-    Raises ``TypeError`` for other pandas objects (e.g. ``pd.Timestamp``,
-    ``pd.Index``) so callers get a clear message instead of a Polars error.
+    Shapes as in ``ensure_polars``. Raises ``TypeError`` for other pandas
+    objects (e.g. ``pd.Index``) so callers get a clear message instead of a
+    Polars error.
     """
     import pandas as pd  # safe: only called when pandas is confirmed importable
 
@@ -76,8 +70,7 @@ def _pandas_to_polars(obj: Any) -> pl.DataFrame:
 def _compound_by_date(df: pl.DataFrame) -> pl.DataFrame:
     """Compound all rows with the same date into one daily return per date.
 
-    This is the core compounding helper shared by duplicate-date normalization
-    (``_compound_duplicate_dates``) and ``stats._daily_returns``.
+    Shared by ``_compound_duplicate_dates`` and ``stats._daily_returns``.
     """
     return (
         df.group_by(COL_DATE)

@@ -897,7 +897,7 @@ def regime_stats(
 
 
 # ---------------------------------------------------------------------------
-# Day-of-Week Analysis (New Feature)
+# Day-of-Week Analysis
 # ---------------------------------------------------------------------------
 
 
@@ -1279,16 +1279,7 @@ _COMPARISON_METRIC_SPECS = [
 def _summary_metric_values(
     df: DataFrameLike, rf: float = 0.0, periods: int = 252
 ) -> dict[str, float]:
-    """
-    Compute the raw numeric summary metrics for a single return series.
-
-    Returned keys:
-        total_return, cagr, sharpe, sortino, max_drawdown, calmar,
-        volatility, win_rate, profit_factor, best_day, worst_day,
-        avg_win, avg_loss, value_at_risk, recovery_factor, skewness,
-        kurtosis, omega_ratio, ulcer_index, martin_ratio, gain_to_pain,
-        kelly_criterion, probabilistic_sharpe, payoff_ratio
-    """
+    """Raw numeric summary metrics for a single return series."""
     df = ensure_polars(df)
     return {
         "total_return": float(total_return(df)),
@@ -1331,13 +1322,7 @@ def _comparison_metric_values(
     rf: float = 0.0,
     periods: int = 252,
 ) -> dict[str, float]:
-    """
-    Compute raw numeric metrics that compare a strategy to a benchmark.
-
-    Returned keys:
-        alpha, beta, correlation, information_ratio, excess_return,
-        treynor_ratio, r_squared, up_capture, down_capture
-    """
+    """Raw numeric strategy-vs-benchmark comparison metrics."""
     df = ensure_polars(df)
     base_df = ensure_polars(base_df, name="base_df")
     a, b = alpha_beta(df, base_df, periods)

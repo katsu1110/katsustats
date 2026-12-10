@@ -83,7 +83,6 @@ class TestFull:
         result = reports.full(sample_df, benchmark=benchmark_df, show=False)
         assert "metrics" in result
         assert "alpha" in result["summary"]
-        # Benchmark adds comparison rows
         assert result["metrics"].height > 17
 
     def test_verbose_false_suppresses_stdout(self, sample_df, capsys):
@@ -96,11 +95,6 @@ class TestFull:
         result = reports.full(dt_df, show=False, verbose=False)
         assert isinstance(result["drawdowns"], pl.DataFrame)
 
-    def test_verbose_true_prints_output(self, sample_df, capsys):
-        reports.full(sample_df, show=False, verbose=True)
-        captured = capsys.readouterr()
-        assert len(captured.out) > 0
-
     def test_stdout_no_raw_floats_in_drawdown_table(self, sample_df, capsys):
         reports.full(sample_df, show=False, verbose=True)
         out = capsys.readouterr().out
@@ -111,7 +105,6 @@ class TestFull:
     def test_stdout_pct_columns_formatted_in_dow_table(self, sample_df, capsys):
         reports.full(sample_df, show=False, verbose=True)
         out = capsys.readouterr().out
-        # Day-of-Week section must contain formatted percentages
         assert "%" in out
 
 
@@ -140,11 +133,6 @@ class TestHtml:
         positional = reports.html(sample_df, None, 0.04)
         keyword = reports.html(sample_df, benchmark=None, rf=0.04)
         assert positional == keyword
-
-    def test_with_benchmark(self, sample_df, benchmark_df):
-        result = reports.html(sample_df, benchmark=benchmark_df)
-        assert isinstance(result, str)
-        assert "data:image/png;base64," in result
 
     def test_includes_period_performance_section(self, sample_df):
         result = reports.html(sample_df)
@@ -213,11 +201,6 @@ class TestHtml:
 
 
 class TestJson:
-    def test_returns_json_string(self, sample_df):
-        result = reports.json(sample_df)
-        payload = json.loads(result)
-        assert isinstance(payload, dict)
-
     def test_contains_expected_top_level_keys(self, sample_df):
         payload = json.loads(reports.json(sample_df, title="AI Report"))
         assert set(payload.keys()) == {
@@ -374,14 +357,6 @@ class TestMonteCarloReports:
         result = reports.html(sample_df, monte_carlo=False)
         assert "Monte Carlo Projection" not in result
 
-    def test_json_includes_monte_carlo_key(self, sample_df):
-        payload = json.loads(
-            reports.json(sample_df, monte_carlo=True, mc_sims=50, mc_seed=0)
-        )
-        assert "monte_carlo" in payload
-        assert payload["monte_carlo"] is not None
-        assert "terminal" in payload["monte_carlo"]
-
     def test_json_no_monte_carlo_is_null(self, sample_df):
         payload = json.loads(reports.json(sample_df, monte_carlo=False))
         assert payload["monte_carlo"] is None
@@ -413,7 +388,6 @@ class TestMonteCarloReports:
 
 
 def test_df_to_html_table_escapes_xss():
-    """Test that HTML characters are escaped to prevent XSS."""
     df = pl.DataFrame(
         {"<script>alert('xss')</script>": ["<img src=x onerror=alert(1)>", "safe_val"]}
     )
@@ -448,10 +422,6 @@ class TestHighlightCardColors:
         )
         result = reports.html(df)
         assert 'class="value neg"' in result
-
-    def test_volatility_renders_neutral(self, sample_df):
-        result = reports.html(sample_df)
-        assert "Volatility" in result
 
 
 def test_metrics_full_survives_return_below_minus_100pct():

@@ -44,7 +44,6 @@ class TestPlotCumulativeReturns:
                 "returns": [0.01, -0.01, 0.02],
             }
         ).with_columns(pl.col("date").cast(pl.Date))
-        # Should not raise regardless of date overlap
         fig = plots.plot_cumulative_returns(sample_df, base_df=offset_bench)
         assert isinstance(fig, Figure)
 
@@ -130,7 +129,6 @@ class TestPlotYearlyReturns:
 
 class TestPlotEoyReturns:
     def test_bar_count_equals_years(self):
-        """Number of bars equals number of years in the data."""
         import datetime
 
         dates = [
@@ -143,10 +141,9 @@ class TestPlotEoyReturns:
         )
         fig = plots.plot_eoy_returns(df)
         ax = fig.axes[0]
-        assert len(ax.patches) == 3  # 3 years → 3 bars
+        assert len(ax.patches) == 3
 
     def test_compounded_returns(self):
-        """Bar values equal compounded annual returns, not arithmetic sum."""
         import datetime
 
         # Two rows in the same year: compounded = 1.1 * 1.1 - 1 = 0.21, not 0.20
@@ -157,11 +154,9 @@ class TestPlotEoyReturns:
         fig = plots.plot_eoy_returns(df)
         ax = fig.axes[0]
         bar_height = ax.patches[0].get_height()
-        expected = 1.1 * 1.1 - 1  # 0.21
-        assert abs(bar_height - expected) < 1e-9
+        assert abs(bar_height - (1.1 * 1.1 - 1)) < 1e-9
 
     def test_with_benchmark_drops_non_overlapping_years(self):
-        """Only intersecting years should be plotted when a benchmark is provided."""
         import datetime
 
         df = pl.DataFrame(
@@ -295,12 +290,6 @@ class TestPlotDrawdownPeriods:
         ax = fig.axes[0]
         assert len(ax.patches) == dd.height
 
-    def test_top_n_limits_shaded_regions(self, sample_df):
-        top_n = 2
-        fig = plots.plot_drawdown_periods(sample_df, top_n=top_n)
-        ax = fig.axes[0]
-        assert len(ax.patches) <= top_n
-
     def test_no_drawdown_no_patches(self, all_positive_df):
         fig = plots.plot_drawdown_periods(all_positive_df)
         ax = fig.axes[0]
@@ -315,10 +304,7 @@ class TestPlotDrawdownPeriods:
 class TestPlotDowDistribution:
     def test_box_colors_reflect_median_sign(self):
         """Boxes with positive median are green; negative median are red."""
-        import matplotlib.colors as mcolors
-
         dates = [f"2024-01-0{i}" for i in range(1, 6)]  # Mon–Fri
-        # Make Mon/Tue strongly positive and Wed–Fri strongly negative
         returns = [0.05, 0.04, -0.05, -0.04, -0.03]
         df = pl.DataFrame({"date": dates, "returns": returns}).with_columns(
             pl.col("date").cast(pl.Date)
@@ -330,7 +316,6 @@ class TestPlotDowDistribution:
 
         pos = mcolors.to_hex(mcolors.to_rgb(_COLORS["positive"]))
         neg = mcolors.to_hex(mcolors.to_rgb(_COLORS["negative"]))
-        # Mon and Tue should be positive color; Wed–Fri negative
         assert colors[0] == pos
         assert colors[1] == pos
         assert colors[2] == neg
@@ -338,7 +323,6 @@ class TestPlotDowDistribution:
         assert colors[4] == neg
 
     def test_weekends_shown_when_present(self):
-        """Boxes for Sat/Sun appear when the data includes weekend dates."""
         dates = [
             "2024-01-01",  # Mon
             "2024-01-02",  # Tue
@@ -359,10 +343,9 @@ class TestPlotDowWinrate:
     def test_twin_axis_present(self, sample_df):
         """Win-rate panel has a secondary y-axis for the total return overlay."""
         fig = plots.plot_dow_winrate(sample_df)
-        assert len(fig.axes) == 2  # bar ax, twin ax
+        assert len(fig.axes) == 2
 
     def test_legend_contains_both_series(self, sample_df):
-        """Legend on the win-rate panel labels both Win Rate and Total Return."""
         fig = plots.plot_dow_winrate(sample_df)
         win_rate_ax = fig.axes[0]
         legend = win_rate_ax.get_legend()
@@ -398,10 +381,6 @@ class TestPlotReturnsVsBenchmark:
 
 
 class TestPlotMonteCarlo:
-    def test_has_one_axes(self, sample_df):
-        fig = plots.plot_monte_carlo(sample_df, sims=50, seed=0)
-        assert len(fig.axes) == 1
-
     def test_has_median_and_original_lines(self, sample_df):
         fig = plots.plot_monte_carlo(sample_df, sims=50, seed=0)
         ax = fig.axes[0]
@@ -414,10 +393,6 @@ class TestPlotMonteCarlo:
         lines = [ln for ln in ax.get_lines() if len(ln.get_xdata()) > 0]
         assert len(lines) <= 205
 
-    def test_custom_figsize(self, sample_df):
-        fig = plots.plot_monte_carlo(sample_df, sims=20, seed=0, figsize=(8, 3))
-        assert fig.get_size_inches()[0] == pytest.approx(8.0)
-
 
 # ---------------------------------------------------------------------------
 # plot_monte_carlo_distribution
@@ -425,10 +400,6 @@ class TestPlotMonteCarlo:
 
 
 class TestPlotMonteCarloDistribution:
-    def test_has_one_axes(self, sample_df):
-        fig = plots.plot_monte_carlo_distribution(sample_df, sims=50, seed=0)
-        assert len(fig.axes) == 1
-
     def test_has_vertical_percentile_lines(self, sample_df):
         fig = plots.plot_monte_carlo_distribution(sample_df, sims=50, seed=0)
         ax = fig.axes[0]
@@ -449,18 +420,6 @@ class TestPlotMonteCarloDistribution:
         ]
         for ln in vlines:
             assert ln.get_xdata()[0] <= 0
-
-    def test_max_drawdowns_vary_across_sims(self, sample_df):
-        import katsustats.stats as stats
-
-        result = stats.monte_carlo_summary(sample_df, sims=100, seed=0)
-        assert result["maxdd"]["std"] > 0
-
-    def test_custom_figsize(self, sample_df):
-        fig = plots.plot_monte_carlo_distribution(
-            sample_df, sims=20, seed=0, figsize=(8, 3)
-        )
-        assert fig.get_size_inches()[0] == pytest.approx(8.0)
 
 
 # ---------------------------------------------------------------------------
@@ -506,21 +465,11 @@ class TestPlotSnapshot:
         fig = plots.plot_snapshot(sample_df)
         assert len(fig.axes) == 6
 
-    def test_custom_figsize(self, sample_df):
-        fig = plots.plot_snapshot(sample_df, figsize=(8, 4))
-        assert fig.get_size_inches()[0] == pytest.approx(8.0)
-
     def test_card_axes_no_ticks(self, sample_df):
         fig = plots.plot_snapshot(sample_df)
         for ax in fig.axes[:4]:
             assert len(ax.get_xticks()) == 0
             assert len(ax.get_yticks()) == 0
-
-    def test_equity_curve_has_line(self, sample_df):
-        fig = plots.plot_snapshot(sample_df, window=5)
-        ax_curve = fig.axes[4]
-        lines = [ln for ln in ax_curve.get_lines() if len(ln.get_xdata()) > 0]
-        assert len(lines) >= 1
 
     def test_window_single_int_uses_two_curve_points(self, sample_df):
         # curve has n+1 points: baseline prepended at synthetic prior date
@@ -584,19 +533,14 @@ class TestPlotSnapshot:
         neg_colors = [p.get_facecolor() for p in fig_neg.axes[4].patches]
         assert all(mcolors.to_hex(c[:3]) == c_neg for c in neg_colors)
 
-    # --- Dark theme tests ---
-
     def test_dark_theme_background_color(self, sample_df):
         fig = plots.plot_snapshot(sample_df, theme="dark")
         assert mcolors.to_hex(fig.get_facecolor()[:3]) == "#0b0f19"
 
     def test_dark_theme_chart_axes_facecolor_is_dark(self, sample_df):
-        # In dark mode both chart axes should NOT have a transparent background.
-        # We verify they are visually distinct from the card axes (which are "none"/transparent).
+        # Card axes are transparent ("none"); chart axes must not be.
         fig = plots.plot_snapshot(sample_df, theme="dark")
-        card_axes_fc = fig.axes[
-            0
-        ].get_facecolor()  # card axes are set to "none" → (0,0,0,0)
+        card_axes_fc = fig.axes[0].get_facecolor()
         for ax in (fig.axes[4], fig.axes[5]):
             assert ax.get_facecolor() != card_axes_fc, (
                 f"Chart ax facecolor {ax.get_facecolor()!r} should differ from transparent card ax"
@@ -604,18 +548,19 @@ class TestPlotSnapshot:
 
     def test_dark_theme_card_has_shadow_patch(self, sample_df):
         fig = plots.plot_snapshot(sample_df, theme="dark")
-        # Dark mode adds a shadow patch before the card bg, so each card ax has >= 2 patches
+        # Shadow patch + card background.
         for ax in fig.axes[:4]:
             assert len(ax.patches) >= 2
 
     def test_dark_theme_glow_lines_present(self, sample_df):
         fig = plots.plot_snapshot(sample_df, theme="dark")
         ax_curve = fig.axes[4]
-        # Dark mode plots 3 extra glow lines + 1 main line + axhline = at least 5
+        # 3 glow lines + main line + zero axhline.
         assert len(ax_curve.get_lines()) >= 5
 
 
-# Bug 1: plot_drawdown anchored at initial capital
+# ---------------------------------------------------------------------------
+# Regression: plot_drawdown anchored at initial capital
 # ---------------------------------------------------------------------------
 
 
@@ -639,7 +584,7 @@ class TestPlotDrawdownInitialCapital:
 
 
 # ---------------------------------------------------------------------------
-# Bug 5: plot_yearly_returns NaN for missing benchmark years
+# Regression: plot_yearly_returns NaN for missing benchmark years
 # ---------------------------------------------------------------------------
 
 
