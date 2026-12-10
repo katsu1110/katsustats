@@ -18,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `stats.expected_return` returns NaN when ending wealth is negative (a return below -100%) instead of raising `TypeError` from a complex power, which also broke `reports.metrics(mode="full")`; `cagr` already handled this case.
 - `stats.rar` accepts `periods` (default 252) and `reports.metrics(mode="full")` passes it, so the RAR row no longer ignores a custom `periods` such as 365.
 - `stats.treynor_ratio` returns NaN when the benchmark shares no dates with the strategy instead of raising `TypeError`, which also broke `summary_metrics_raw` and `reports` with such a benchmark.
+- `stats.profit_factor` returns NaN for an all-zero series (0 profit / 0 loss) instead of `inf`, matching `gain_to_pain`. A series with profits and no losses still returns `inf`.
 
 ### Breaking changes
 - **Removed flat top-level exports**: `katsustats.sharpe`, `katsustats.html`, `katsustats.plot_cumulative_returns`, and similar names are gone. Use the modules instead: `katsustats.stats.sharpe`, `katsustats.reports.html`, `katsustats.plots.plot_cumulative_returns`.

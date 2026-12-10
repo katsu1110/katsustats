@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import math
 import statistics
 
@@ -145,6 +146,12 @@ class TestProfitFactor:
 
     def test_all_negative_returns_zero(self, all_negative_df):
         assert stats.profit_factor(all_negative_df) == 0.0
+
+    def test_all_zero_returns_nan(self):
+        df = pl.DataFrame(
+            {"date": [dt.date(2024, 1, d) for d in range(1, 6)], "returns": [0.0] * 5}
+        )
+        assert math.isnan(stats.profit_factor(df))
 
 
 class TestBestWorstDay:
