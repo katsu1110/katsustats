@@ -6,6 +6,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.13.0] — 2026-12-11
+
 ### Fixed
 - `utils.to_prices` compounds returns in date order. Unsorted input was previously compounded in row order and only then sorted by date, so the price path was wrong.
 - `stats.sortino` returns 0.0 for a flat series (no downside and zero mean excess return) instead of `inf`, matching `sharpe` for zero volatility; `adjusted_sortino` follows. Positive excess return with no downside still returns `inf`.
@@ -21,11 +23,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - `stats.profit_factor` returns NaN for an all-zero series (0 profit / 0 loss) instead of `inf`, matching `gain_to_pain`. A series with profits and no losses still returns `inf`.
 
 ### Breaking changes
-- **Removed flat top-level exports**: `katsustats.sharpe`, `katsustats.html`, `katsustats.plot_cumulative_returns`, and similar names are gone. Use the modules instead: `katsustats.stats.sharpe`, `katsustats.reports.html`, `katsustats.plots.plot_cumulative_returns`.
-- **Column rename**: the required DataFrame column is now `"returns"` (was `"pnl"`).
-  Update your DataFrames: `df.rename({"pnl": "returns"})`.
-- **Parameter rename**: `reports.full()` and `reports.html()` now accept
-  `returns` (was `pnl`) and `benchmark` (was `base_pnl`).
 - **Validation errors changed type**: input validation in `ensure_polars()`,
   `reports` (`_validate_and_sort`), and `stats.regime_stats()` now raises
   `ValueError` instead of `AssertionError`; these checks also run under
