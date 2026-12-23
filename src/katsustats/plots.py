@@ -1121,7 +1121,7 @@ def _parse_window(window: str | int) -> int:
             raise ValueError(
                 f"Unrecognised window {window!r}. "
                 f"Use one of {list(_WINDOW_MAP)} or an integer."
-            )
+            ) from None
         if n < 1:
             raise ValueError("window must be >= 1")
         return n
