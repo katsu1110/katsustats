@@ -10,9 +10,10 @@ Instructions and context for AI agents working on the `katsustats` repository.
   - `docs/`: Feature docs (`reports.md`, `metrics.md`, `monte-carlo.md`, `snapshot.md`, `cli.md`, `data-format.md`).
   - `examples/`: Runnable usage (`quickstart.py`, `with_benchmark.py`, `html_report.py`).
   - `CONTRIBUTING.md`: Contribution guidelines.
+  - `CHANGELOG.md`: Keep a Changelog format; the `publish` skill turns `[Unreleased]` into the release section.
 
 ## Core Principles & Architecture
-- **Functional Design**: Pure functions in `src/katsustats/`; no classes except for internal typing, no global state, no side effects.
+- **Functional Design**: Pure functions in `src/katsustats/`; no classes except small typing helpers (the `DataFrameLike` protocol, the `PeriodLabel` enum), no global state, no side effects.
 - **Data Normalization**: All public functions expect `date` and `returns` columns. Use `src/katsustats/_dataframe.py:ensure_polars()` for varied inputs (pandas DataFrames, pandas Series with DatetimeIndex, Polars). Exception: `utils.to_returns()` takes price frames (no `returns` col) and converts without `ensure_polars()`.
 - **Modules**:
   - `stats.py`: Pure metric computation (70+ functions: Sharpe, CAGR, drawdowns, rolling metrics, Monte Carlo, quantstats-parity extras).
@@ -34,14 +35,18 @@ uv build
 - Optional: yfinance (only for `utils.download_returns()`)
 
 ## CI
-`.github/workflows/ci.yml` runs on every PR and push to main. All tests and ruff checks must pass before merging.
+`.github/workflows/ci.yml` (tests, ruff) and `codeql.yml` run on every PR and push to main. All tests and ruff checks must pass before merging. `publish.yml` (PyPI) and `release-binaries.yml` (standalone CLI binaries) run when a GitHub release is published.
 
 ## Common Agent Tasks
 - **Testing**: Run `uv run pytest tests/ -v`.
 - **Linting**: Run `uv run ruff check src/ tests/ examples/`.
 - **Formatting**: Run `uv run ruff format src/ tests/ examples/` (CI uses `--check`).
-- **Adding Metrics**: Implement in `stats.py`, register display specs (`_SUMMARY_METRIC_SPECS` in `stats.py` or `_FULL_EXTRA_METRICS` in `reports.py`); `summary_metrics_raw()` + JSON/Markdown pick them up automatically.
-- **Adding Plots**: Implement in `plots.py` using `_apply_style()`; wire into `reports.full()` figures dict and the HTML builder.
+- **Adding Metrics**: Implement in `stats.py`, then register it. `summary_metrics_raw()`, JSON and Markdown follow the specs; HTML needs the extra step in `reports.py`.
+  - *Summary metric*: add the key to `_summary_metric_values()` and a `(label, key, format)` row to `_SUMMARY_METRIC_SPECS` in `stats.py`. In `reports.py`, add the label to `_METRIC_GROUPS` (HTML silently drops a metric that is in no group) and its tooltip to `_METRIC_DESCRIPTIONS`.
+  - *Benchmark metric*: use `_comparison_metric_values()` and `_COMPARISON_METRIC_SPECS` instead, and add the key to `_COMPARISON_KEYS` in `reports.py`, or JSON/Markdown list it as a strategy metric. The `_METRIC_GROUPS` step applies here too.
+  - *Table-only metric*: `_FULL_EXTRA_METRICS` plus the `extra_raw` dict in `reports.metrics()`. These appear only in `reports.metrics(mode="full")`, not in JSON/Markdown/HTML.
+- **Adding Plots**: Implement in `plots.py` using `_apply_style()`; wire it into `reports.full()` with `_handle_fig(...)` and into `_build_html()` with `_fig_to_base64(...)`.
+- **Changing public behaviour**: Add an entry under `[Unreleased]` in `CHANGELOG.md` in the same change.
 - **CLI sanity check**: `uv run katsustats report --help`.
 
 ## Code Conventions
@@ -49,6 +54,8 @@ uv build
 - snake_case functions, `_` prefix for private helpers; short docstrings on all public functions
 - Section separators: `# ---...---` comment banners
 - Validate inputs explicitly with `raise ValueError` in library code (asserts are stripped under `python -O`); `sys.exit()` with user-facing messages in the CLI
+- Empty input: summary metrics return NaN (not `inf`, `0.0` or an exception); report functions raise `ValueError`
+- Sort by date before any order-dependent step (compounding, drawdown, rolling); callers may pass unsorted rows
 - Ruff: line-length=88, target py39, select E/W/F/I/UP, ignore E501
 
 ## Agent Skills
