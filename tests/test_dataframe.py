@@ -9,6 +9,7 @@ import polars as pl
 import pytest
 from polars.testing import assert_frame_equal
 
+from katsustats import stats
 from katsustats._dataframe import ensure_polars
 
 
@@ -84,3 +85,17 @@ def test_ensure_polars_duplicate_dates() -> None:
     ).with_columns(pl.col("date").cast(pl.Date))
 
     assert_frame_equal(result, expected)
+
+
+def test_unsorted_input_gives_the_same_drawdowns_and_streaks_as_sorted() -> None:
+    dates = [datetime.date(2024, 1, d) for d in range(2, 8)]
+    ordered = pl.DataFrame(
+        {"date": dates, "returns": [0.1, -0.2, -0.1, 0.3, 0.05, -0.02]}
+    )
+    unsorted = ordered[[3, 1, 5, 0, 4, 2]]
+
+    assert ensure_polars(unsorted).equals(ordered)
+    # 0.8 * 0.9 - 1 = -0.28, reached only when the two losses are adjacent
+    assert stats.max_drawdown(unsorted) == pytest.approx(-0.28)
+    assert stats.consecutive_losses(unsorted) == 2
+    assert stats.drawdown_details(unsorted).equals(stats.drawdown_details(ordered))

@@ -98,7 +98,8 @@ def _compound_duplicate_dates(df: pl.DataFrame, name: str) -> pl.DataFrame:
 def ensure_polars(df: Any, name: str = "df") -> pl.DataFrame:
     """Convert a pandas or Polars DataFrame to a Polars DataFrame.
 
-    Always returns a DataFrame with exactly the columns ``["date", "returns"]``.
+    Always returns a DataFrame with exactly the columns ``["date", "returns"]``,
+    in date order: compounding, drawdowns and streaks all depend on row order.
     Validates that the input has those columns, casts ``date`` to ``pl.Date``
     if needed, and compounds same-date ``returns`` rows into one daily return with
     a warning when duplicate dates are detected.
@@ -126,4 +127,4 @@ def ensure_polars(df: Any, name: str = "df") -> pl.DataFrame:
     if polars_df.schema[COL_DATE] != pl.Date:
         polars_df = polars_df.with_columns(pl.col(COL_DATE).cast(pl.Date))
     polars_df = polars_df.select([COL_DATE, COL_RETURNS])
-    return _compound_duplicate_dates(polars_df, name)
+    return _compound_duplicate_dates(polars_df, name).sort(COL_DATE)
