@@ -42,15 +42,11 @@ def _load(path: str, date_col: str, returns_col: str) -> pl.DataFrame:
     if df.height == 0:
         sys.exit(f"{p}: file has no data rows.")
 
-    rename: dict[str, str] = {}
-    if date_col != COL_DATE:
-        rename[date_col] = COL_DATE
-    if returns_col != COL_RETURNS:
-        rename[returns_col] = COL_RETURNS
-    if rename:
-        df = df.rename(rename)
-
-    return df
+    # Select rather than rename: the file may also hold an unselected column
+    # already called "date" or "returns".
+    return df.select(
+        pl.col(date_col).alias(COL_DATE), pl.col(returns_col).alias(COL_RETURNS)
+    )
 
 
 def _cmd_report(args: argparse.Namespace) -> None:

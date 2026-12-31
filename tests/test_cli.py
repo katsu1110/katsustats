@@ -9,7 +9,7 @@ from pathlib import Path
 import polars as pl
 import pytest
 
-from katsustats.__main__ import main
+from katsustats.__main__ import _load, main
 
 # ---------------------------------------------------------------------------
 # Helpers
@@ -178,6 +178,21 @@ class TestReportCommand:
         main()
         assert out.exists()
         assert out.read_text(encoding="utf-8").startswith("<!DOCTYPE html>")
+
+    def test_selected_columns_win_over_default_named_ones(self, tmp_path: Path):
+        path = tmp_path / "gross_and_net.csv"
+        path.write_text(
+            "date,returns,day,net\n"
+            "2000-01-01,0.5,2024-01-01,0.01\n"
+            "2000-01-02,0.5,2024-01-02,-0.02\n"
+        )
+        df = _load(str(path), "day", "net")
+        assert df.columns == ["date", "returns"]
+        assert df["date"].to_list() == [
+            datetime.date(2024, 1, 1),
+            datetime.date(2024, 1, 2),
+        ]
+        assert df["returns"].to_list() == [0.01, -0.02]
 
     def test_with_benchmark(
         self, csv_file: Path, benchmark_csv: Path, tmp_path: Path, monkeypatch
