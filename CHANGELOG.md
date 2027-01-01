@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Fixed
 - Unsorted input is put in date order before any metric or plot is computed. Previously `stats.max_drawdown`, `calmar`, `recovery_factor`, `ulcer_index`, `martin_ratio`, `consecutive_wins`, `consecutive_losses`, `drawdown_details`, `summary_metrics` and the cumulative-return and drawdown plots, when called directly, compounded in row order and returned wrong values. The report functions already sorted their input.
+- `--date-col`, `--returns-col` and the `--benchmark-*-col` options work when the file also has another column named `date` or `returns` (e.g. `--returns-col net` on a file with both `returns` and `net`). This previously failed with a Polars `DuplicateError` traceback.
 
 ## [0.13.0] — 2026-12-11
 
