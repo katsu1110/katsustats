@@ -55,7 +55,7 @@ uv build
 - Section separators: `# ---...---` comment banners
 - Validate inputs explicitly with `raise ValueError` in library code (asserts are stripped under `python -O`); `sys.exit()` with user-facing messages in the CLI
 - Empty input: summary metrics return NaN (not `inf`, `0.0` or an exception); report functions raise `ValueError`
-- Sort by date before any order-dependent step (compounding, drawdown, rolling); callers may pass unsorted rows
+- Callers may pass unsorted rows. `ensure_polars()` returns them in date order, so call it before any order-dependent step (compounding, drawdown, rolling); sort explicitly where it isn't used (`utils.to_returns()`) or after a join or group-by
 - Ruff: line-length=88, target py39, select E/W/F/I/UP, ignore E501
 
 ## Agent Skills
